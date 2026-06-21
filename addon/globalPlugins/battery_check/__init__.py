@@ -38,7 +38,9 @@ confspec = {
 	# se establecen opciones por defecto para el complemento. En este caso, el monitoreo estará desactivado.
 	"AutoMonitor": "boolean(default=False)",
 	"StartMonitorAtConnect": "boolean(default=False)",
-"BatteryPercentLimit": "integer(default=100)"
+	"QuietMode": "boolean(default=False)",
+	"BatteryPercentLimit": "integer(default=100)",
+	"TimeUntilNextAlarm": "float(default=10)"
 }
 config.conf.spec["battery_check"] = confspec
 
@@ -64,7 +66,7 @@ class GlobalPlugin (globalPluginHandler.GlobalPlugin):
 
 		# Se verifica la opción de monitoreo cuando NVDA se inicia. Si el usuario la activó, empezará la acción.
 		if config.conf["battery_check"]["AutoMonitor"]:
-			self.startMonitoring(True) # Agregamos True como argumento para evitar mensajes de aviso del monitoreo al iniciar.
+			self.startMonitoring(config.conf["battery_check"]["QuietMode"])
 
 	def terminate(self):
 		"""
@@ -128,7 +130,7 @@ class GlobalPlugin (globalPluginHandler.GlobalPlugin):
 					batteryStatus = battery.power_plugged
 					ui.message(_("Batería {}.").format(_('conectada') if batteryStatus else _('desconectada')))
 
-			if needs_beep and beep.elapsed(10, False): #Si la variable de control está establecida en True y pasan 10 segundos, entonces se emite un tono y se lanza un aviso por el TTS.
+			if needs_beep and beep.elapsed(config.conf["battery_check"]["TimeUntilNextAlarm"], False): #Si la variable de control está establecida en True y pasan 10 segundos, entonces se emite un tono y se lanza un aviso por el TTS.
 				beep.restart()
 				tones.beep(432, 500)
 				#Translators: Message to indicate to the user that their battery is fully charged.
@@ -147,7 +149,7 @@ class GlobalPlugin (globalPluginHandler.GlobalPlugin):
 		Método que ejecuta la acción de iniciar o detener el monitoreo de la batería.
 		"""
 		if not self.monitoring: #Se verifica si el monitoreo no está activado para si es así activarlo y viceversa.
-			self.startMonitoring()
+			self.startMonitoring(config.conf["battery_check"]["QuietMode"])
 
 		else:
-			self.stopMonitoring()
+			self.stopMonitoring(config.conf["battery_check"]["QuietMode"])
